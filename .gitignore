@@ -4,6 +4,7 @@ coverage/
 .plugin-market-cache/
 .dsh/
 .ssh/
+/project/
 .DS_Store
 Thumbs.db
 *.log
