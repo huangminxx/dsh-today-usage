@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Today AI usage",
+    "description": "Shows today's LLM token usage in Chinese magnitude units (wan/yi) with per-model breakdown in the sidebar."
+  }
+}

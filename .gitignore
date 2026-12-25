@@ -1,0 +1,9 @@
+node_modules/
+*.tgz
+coverage/
+.plugin-market-cache/
+.dsh/
+.ssh/
+.DS_Store
+Thumbs.db
+*.log

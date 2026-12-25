@@ -1,0 +1,64 @@
+{
+  "name": "dsh-today-usage",
+  "version": "0.2.0",
+  "description": "Human-friendly Chinese-magnitude display of today's LLM token usage in the DSH sidebar.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "ledger.js",
+    "recorder.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "locale",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": "^24.22.3 || >=26.13.1"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "MIT",
+  "author": "dsh-today-usage contributors",
+  "homepage": "https://github.com/huangminxx/dsh-today-usage#readme",
+  "bugs": {
+    "url": "https://github.com/huangminxx/dsh-today-usage/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huangminxx/dsh-today-usage.git"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "token-usage",
+    "usage-statistics",
+    "sidebar"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.3.0-rc.2"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots"
+      ],
+      "platform": "web"
+    }
+  }
+}
