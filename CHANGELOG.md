@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-29)
+
+- **修复局域网访问 403**：路由从 `auth: 'anonymous'` + 手写 loopback 判断改为 DSH 路由准入 `auth: 'required'`。用 `--host <局域网 IP>` 启动 DSH 时，`req.socket.remoteAddress` 是绑定地址而不是回环，原判断会把每次轮询 403 掉，卡片显示「刷新失败」。
+- `engines.dsh` 移到 `package.json` 顶层 `engines.dsh`（此前误放在 `dsh.engines.dsh`，DSH 自身安装检查读不到）。
+
 ## 0.2.0 (2026-12-24)
 
 - **自有账本**：新增 `recorder.js`（`UsageRecorder`），监听 `session/event` 自行把 `assistant/message` 的 usage 累加并写入 `$DSH_HOME/dsh-today-usage/usage-ledger.json`；不再读取 `@linxin666/dsh-usage` 的账本。
