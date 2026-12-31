@@ -123,13 +123,19 @@ export function totalTokens(totals) {
   return t.inputTokens + t.cacheReadTokens + t.cacheWriteTokens + t.outputTokens
 }
 
+export function cacheTokens(totals) {
+  const t = normalizeTotals(totals)
+  return t.cacheReadTokens + t.cacheWriteTokens
+}
+
 export function summarizeToday(doc, dateKey) {
-  const empty = { total: 0, byModel: [], restCount: 0, restTokens: 0 }
+  const empty = { total: 0, totalCache: 0, byModel: [], restCount: 0, restTokens: 0, restCacheTokens: 0 }
   const day = doc && doc.days && SAFE_KEY(dateKey) ? doc.days[dateKey] : undefined
   if (day === undefined || typeof day !== 'object' || day === null) return empty
 
   const rows = []
   let total = 0
+  let totalCache = 0
   for (const provider of Object.keys(day)) {
     if (!SAFE_KEY(provider)) continue
     const models = day[provider]
@@ -139,10 +145,12 @@ export function summarizeToday(doc, dateKey) {
       const bucket = models[model]
       if (bucket === undefined || typeof bucket !== 'object' || bucket === null) continue
       const tokens = totalTokens(bucket)
+      const cache = cacheTokens(bucket)
       const calls = Number(bucket.calls ?? 0)
       if (tokens <= 0 && calls <= 0) continue
-      rows.push({ provider, model, tokens, calls })
+      rows.push({ provider, model, tokens, cacheTokens: cache, calls })
       total += tokens
+      totalCache += cache
     }
   }
   rows.sort((a, b) => b.tokens - a.tokens)
@@ -151,5 +159,6 @@ export function summarizeToday(doc, dateKey) {
   const byModel = rows.slice(0, CAP)
   const rest = rows.slice(CAP)
   const restTokens = rest.reduce((sum, row) => sum + row.tokens, 0)
-  return { total, byModel, restCount: rest.length, restTokens }
+  const restCacheTokens = rest.reduce((sum, row) => sum + row.cacheTokens, 0)
+  return { total, totalCache, byModel, restCount: rest.length, restTokens, restCacheTokens }
 }

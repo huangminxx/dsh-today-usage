@@ -1,6 +1,6 @@
 # dsh-today-usage
 
-DeepSeek Harness（DSH）插件：在 Web 侧边栏以汉字化单位（万/亿，两位小数）展示今日大模型 token 用量，并可展开查看按模型细分。
+DeepSeek Harness（DSH）插件：在 Web 侧边栏以汉字化单位（万/亿，两位小数）展示今日大模型 token 总量与缓存用量，并可展开查看按模型细分。
 
 **English summary:** A DeepSeek Harness plugin that shows today's LLM token usage in the Web sidebar using Chinese magnitude units (万/亿), with a per-model breakdown. Usage is recorded locally from live session events; the plugin sends no data over the network.
 
@@ -10,8 +10,9 @@ DeepSeek Harness（DSH）插件：在 Web 侧边栏以汉字化单位（万/亿�
 
 ## 功能
 
-- 今日总量大字展示：如 `约 1.15 亿 tokens`；1 万以下显示原数，1 万～1 亿用「万」，1 亿以上用「亿」，保留两位小数并去掉尾零
-- 点击卡片展开/收起按模型明细，按 token 数降序；超过 8 个模型时折叠为「其余 N 个模型」
+- 顶部今日总量按 `总量/缓存` 展示：如 `1.15亿/2944.26万 tokens`；缓存为 0 时只显示总量
+- 点击卡片展开/收起按模型明细，每行显示 `总量/缓存`；展开时列表上方显示图例「总量 / 缓存」，按总量降序；超过 8 个模型时折叠为「其余 N 个模型」，该行同样显示 `总量/缓存`
+- 数量级规则：1 万以下显示原数，1 万～1 亿用「万」，1 亿以上用「亿」，保留两位小数并去掉尾零；紧凑格式不加「约」
 - 每 60 秒自动刷新，点击卡片立即刷新；刷新失败时保留上次数据并显示「刷新失败」角标
 - 自带本地用量账本，不依赖其他插件：监听 DSH `session/event`，把每次 `assistant/message` 的 usage 按本地日期 / provider / model 累加
 - 首次启动时若自己的账本不存在，会一次性从旧版 `dsh-usage` 账本 `$DSH_HOME/dsh-usage/usage-ledger.json` 导入已有数据；之后只读写自己的账本
@@ -42,7 +43,7 @@ dsh plugin --profile <profile> add ./dsh-today-usage
 
 - 账本路径：`$DSH_HOME/dsh-today-usage/usage-ledger.json`
 - 账本结构：`{ version: 1, days: { 'YYYY-MM-DD': { provider: { model: { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens, calls, cost } } } } }`
-- 统计口径：总量 = input + cacheRead + cacheWrite + output（不含 reasoning）
+- 统计口径：总量（A）= input + cacheRead + cacheWrite + output（不含 reasoning）；缓存（B）= cacheRead + cacheWrite；展示为 `A/B`，B 为 0 时只显示 A
 - 明细按 `provider + model` 聚合；卡片每行只显示模型名，provider 见悬停提示，同名模型来自不同 provider 时会显示为两行
 - 只记录插件运行期间收到的实时会话事件，不回填历史会话；provider / model 来自 `request/header` / `request/context`，若这些事件发生在插件启动前，则回退读取会话当前的请求状态
 - 日期按本机时区划分；账本保留 180 天，过旧日期在加载或新事件到达时清理
@@ -90,7 +91,7 @@ Host 路由无响应或超时会显示该角标，并保留上次数据。只读
 - 仅记录插件运行期间的实时事件，不回填历史会话
 - 仅支持 Web 界面的侧边栏槽位；窄布局下卡片不渲染
 - 只读 API 走 DSH 路由准入（`auth: 'required'`）；需已通过 DSH 会话认证的页面访问，用 `--host` 绑定局域网地址时也能用
-- 当前只展示 token 用量，不展示费用；新记录的 `cost` 固定为 0（从旧账本导入的数据会保留原值）
+- 当前只展示 token 用量与缓存用量，不展示缓存命中率或费用；新记录的 `cost` 固定为 0（从旧账本导入的数据会保留原值）
 - 模型明细最多展示 8 行，其余合并为「其余 N 个模型」
 
 ## 开发

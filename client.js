@@ -14,6 +14,7 @@ window.__ModuleLoader__.load({
       parse: '用量数据读取失败',
       refreshFail: '刷新失败',
       more: '其余 {n} 个模型',
+      legend: '总量 / 缓存',
     }
     const EN = {
       title: 'Today AI usage', tokens: 'tokens',
@@ -21,6 +22,7 @@ window.__ModuleLoader__.load({
       parse: 'Failed to read usage data',
       refreshFail: 'Refresh failed',
       more: '{n} more models',
+      legend: 'total / cache',
     }
     const DICT = (typeof navigator !== 'undefined' && String(navigator.language || '').toLowerCase().startsWith('zh')) ? ZH : EN
     function t(key, vars) {
@@ -41,12 +43,17 @@ window.__ModuleLoader__.load({
 
     function formatTokensCn(value) {
       if (!Number.isFinite(value) || value <= 0) return '0'
-      if (value < 10000) return '约 ' + String(Math.round(value))
+      if (value < 10000) return String(Math.round(value))
       if (value < 100000000) {
         const v = round2(value / 10000)
-        return v >= 10000 ? '约 ' + trim2(value / 100000000) + ' 亿' : '约 ' + trim2(v) + ' 万'
+        return v >= 10000 ? trim2(value / 100000000) + '亿' : trim2(v) + '万'
       }
-      return '约 ' + trim2(value / 100000000) + ' 亿'
+      return trim2(value / 100000000) + '亿'
+    }
+
+    function formatTokensPair(total, cache) {
+      const a = formatTokensCn(total)
+      return Number.isFinite(cache) && cache > 0 ? a + '/' + formatTokensCn(cache) : a
     }
 
     // ---------- data ----------
@@ -95,7 +102,7 @@ window.__ModuleLoader__.load({
 
       let headline
       if (hasData && data.total > 0) {
-        headline = h('div', { className: 'tu_value' }, formatTokensCn(data.total) + ' ' + t('tokens'))
+        headline = h('div', { className: 'tu_value' }, formatTokensPair(data.total, data.totalCache) + ' ' + t('tokens'))
       } else if (hasData) {
         headline = h('div', { className: 'tu_empty' }, t('empty'))
       } else if (state.status === 'loading') {
@@ -108,15 +115,17 @@ window.__ModuleLoader__.load({
 
       const rows = []
       if (open && hasData) {
+        const hasRows = data.byModel.length > 0 || data.restCount > 0
+        if (hasRows) rows.push(h('li', { key: '__legend', className: 'tu_legend' }, t('legend')))
         for (const row of data.byModel) {
           rows.push(h('li', { key: row.provider + '/' + row.model, className: 'tu_row' },
             h('span', { className: 'tu_model', title: row.provider }, row.model),
-            h('span', { className: 'tu_tokens' }, formatTokensCn(row.tokens))))
+            h('span', { className: 'tu_tokens' }, formatTokensPair(row.tokens, row.cacheTokens))))
         }
         if (data.restCount > 0) {
           rows.push(h('li', { key: '__rest', className: 'tu_row tu_rest' },
             h('span', { className: 'tu_model' }, t('more', { n: data.restCount })),
-            h('span', { className: 'tu_tokens' }, formatTokensCn(data.restTokens))))
+            h('span', { className: 'tu_tokens' }, formatTokensPair(data.restTokens, data.restCacheTokens))))
         }
       }
 
@@ -147,6 +156,7 @@ window.__ModuleLoader__.load({
     exports.inject = inject
     exports.apply = apply
     exports.formatTokensCn = formatTokensCn
+    exports.formatTokensPair = formatTokensPair
     return module.exports
   },
   meta: () => ({
@@ -162,6 +172,7 @@ window.__ModuleLoader__.load({
           + '.tu_empty,.tu_error{opacity:.7;font-size:11px;line-height:1.5}'
           + '.tu_badge{flex:none;font-size:10px;opacity:.75;border:1px solid currentColor;border-radius:999px;padding:1px 7px}'
           + '.tu_rows{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}'
+          + '.tu_legend{font-size:10px;opacity:.55;text-align:right;padding:0 0 2px}'
           + '.tu_row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;padding:2px 0}'
           + '.tu_model{opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}'
           + '.tu_tokens{font-variant-numeric:tabular-nums;opacity:.85;white-space:nowrap}'

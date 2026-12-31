@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  createLedgerDocument, deserializeLedger, foldUsage, localDateKey, pruneLedger, totalTokens, summarizeToday,
+  cacheTokens, createLedgerDocument, deserializeLedger, foldUsage, localDateKey, pruneLedger, totalTokens, summarizeToday,
 } from '../ledger.js'
 
 const totals = (input, output, cacheRead, cacheWrite, calls) => ({
@@ -12,6 +12,11 @@ const totals = (input, output, cacheRead, cacheWrite, calls) => ({
 
 test('totalTokens excludes reasoningTokens (matches dsh-usage badge)', () => {
   assert.equal(totalTokens(totals(100, 50, 30, 20, 3)), 200)
+})
+
+test('cacheTokens sums cache read and write', () => {
+  assert.equal(cacheTokens(totals(100, 50, 30, 20, 3)), 50)
+  assert.equal(cacheTokens({ inputTokens: 5 }), 0)
 })
 
 test('summarizeToday aggregates providers/models, sorts desc, computes total', () => {
@@ -37,14 +42,20 @@ test('summarizeToday aggregates providers/models, sorts desc, computes total', (
   assert.equal(result.byModel[0].model, 'deepseek-chat')
   assert.equal(result.byModel[0].tokens, 115234567)
   assert.equal(result.byModel[0].calls, 37)
+  assert.equal(result.byModel[0].cacheTokens, 5234567)
+  assert.equal(result.byModel[1].cacheTokens, 0)
   assert.equal(result.byModel.length, 3)
+  assert.equal(result.totalCache, 5234567)
   assert.equal(result.restCount, 0)
+  assert.equal(result.restCacheTokens, 0)
 })
 
 test('summarizeToday: missing day yields empty summary', () => {
   const result = summarizeToday({ version: 1, days: {} }, '2026-12-24')
   assert.equal(result.total, 0)
+  assert.equal(result.totalCache, 0)
   assert.deepEqual(result.byModel, [])
+  assert.equal(result.restCacheTokens, 0)
 })
 
 test('summarizeToday: caps at 8 rows with rest aggregate', () => {
@@ -57,6 +68,22 @@ test('summarizeToday: caps at 8 rows with rest aggregate', () => {
   assert.equal(result.byModel[0].tokens, 9001)   // 降序：p9 在前
   assert.equal(result.restCount, 2)
   assert.equal(result.restTokens, 1001 + 1)
+  assert.equal(result.restCacheTokens, 0)
+})
+
+test('summarizeToday: aggregates cache tokens per row, total and rest', () => {
+  const day = {}
+  for (let i = 0; i < 10; i++) {
+    day['p' + i] = { m: totals(1000 * (i + 1), 0, 10 * i, 2 * i, 1) }
+  }
+  const result = summarizeToday({ version: 1, days: { '2026-12-24': day } }, '2026-12-24')
+  assert.equal(result.byModel.length, 8)
+  assert.equal(result.byModel[0].cacheTokens, 10 * 9 + 2 * 9)
+  assert.equal(result.restCount, 2)
+  assert.equal(result.restTokens, (1000 + 0) + (2000 + 10 + 2))
+  assert.equal(result.restCacheTokens, 0 + 10 + 2)
+  const sumCache = result.byModel.reduce((sum, row) => sum + row.cacheTokens, 0) + result.restCacheTokens
+  assert.equal(result.totalCache, sumCache)
 })
 
 test('summarizeToday: ignores prototype-polluting keys and bad shapes', () => {
