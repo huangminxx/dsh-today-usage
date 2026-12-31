@@ -2,9 +2,9 @@
 
 DeepSeek Harness（DSH）插件：在 Web 侧边栏以汉字化单位（万/亿，两位小数）展示今日大模型 token 总量与缓存用量，并可展开查看按模型细分。
 
-**English summary:** A DeepSeek Harness plugin that shows today's LLM token usage in the Web sidebar using Chinese magnitude units (万/亿), with a per-model breakdown. Usage is recorded locally from live session events; the plugin sends no data over the network.
+**English summary:** A DeepSeek Harness plugin that shows today's LLM token total and cache usage in the Web sidebar using Chinese magnitude units (万/亿), with a per-model breakdown. Usage is recorded locally from live session events; the plugin sends no data over the network.
 
-![侧边栏中的「今日 AI 用量」卡片：标题、今日总量和展开后的按模型明细](./docs/sidebar-card.png)
+![侧边栏中的「今日 AI 用量」卡片：标题、今日总量/缓存和展开后的按模型明细](./docs/sidebar-card.png)
 
 *截图为卡片展开状态（示例数据）。*
 
